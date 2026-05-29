@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+    <title>Banana Leaf Disease Prediction</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+
+        body{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            min-height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            padding:30px;
+        }
+
+        .container{
+            width:700px;
+            background:white;
+            padding:40px;
+            border-radius:20px;
+            box-shadow: 0px 8px 25px rgba(0,0,0,0.2);
+            text-align:center;
+            animation: slideIn 0.5s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1{
+            color:#0b7a3d;
+            margin-bottom:30px;
+            font-size:34px;
+        }
+
+        .input-box{
+            margin-bottom:18px;
+        }
+
+        input, select{
+            width:100%;
+            padding:14px;
+            border-radius:10px;
+            border:2px solid #e0e0e0;
+            font-size:16px;
+            outline:none;
+            transition: 0.3s;
+        }
+
+        /* Hide number input spinners */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        input:focus,
+        select:focus{
+            border-color:#11998e;
+            box-shadow: 0px 0px 12px rgba(17, 153, 142, 0.3);
+            background-color: #f0fffe;
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        button{
+            width:100%;
+            padding:14px;
+            background: linear-gradient(135deg, #11998e, #0b7a3d);
+            color:white;
+            border:none;
+            border-radius:10px;
+            font-size:18px;
+            font-weight: bold;
+            cursor:pointer;
+            margin-top:10px;
+            transition: 0.3s;
+            box-shadow: 0px 4px 15px rgba(17, 153, 142, 0.3);
+        }
+
+        button:hover{
+            transform: translateY(-2px);
+            box-shadow: 0px 6px 20px rgba(17, 153, 142, 0.5);
+        }
+
+        button:active {
+            transform: translateY(0px);
+        }
+
+        /* ========================================
+           MESSAGE STYLES
+           ======================================== */
+
+        .message-box {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #c62828;
+            display: {% if error_message %}block{% else %}none{% endif %};
+        }
+
+        .success-message {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border-left: 4px solid #2e7d32;
+            display: {% if success_message %}block{% else %}none{% endif %};
+        }
+
+        /* ========================================
+           RESULT SECTION STYLES
+           ======================================== */
+
+        .result-container {
+            display: {% if prediction_done %}block{% else %}none{% endif %};
+            animation: slideIn 0.5s ease-in-out;
+        }
+
+        .result {
+            margin-top:25px;
+            font-size:28px;
+            font-weight:bold;
+            padding: 20px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #f5f5f5, #f0f0f0);
+            border-left: 5px solid #11998e;
+            animation: slideIn 0.5s ease-in-out;
+        }
+
+        /* ========================================
+           PROBABILITY SECTION STYLES
+           ======================================== */
+
+        .probability{
+            margin-top:25px;
+            background: linear-gradient(135deg, #f0fffe, #e8f8f5);
+            padding:20px;
+            border-radius:15px;
+            border-left: 5px solid #11998e;
+            animation: slideIn 0.5s ease-in-out 0.1s both;
+        }
+
+        .probability h3{
+            color:#0b7a3d;
+            margin-bottom:15px;
+            font-size: 20px;
+        }
+
+        .probability-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #d0e8e6;
+        }
+
+        .probability-item:last-child {
+            border-bottom: none;
+        }
+
+        .probability-item label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .probability-item .percentage {
+            font-size: 20px;
+            font-weight: bold;
+            padding: 8px 15px;
+            border-radius: 8px;
+            min-width: 100px;
+        }
+
+        .healthy-bar {
+            background: linear-gradient(90deg, #4caf50, #81c784);
+            color: white;
+        }
+
+        .unhealthy-bar {
+            background: linear-gradient(90deg, #f44336, #ef5350);
+            color: white;
+        }
+
+        /* ========================================
+           ACCURACY SECTION STYLES
+           ======================================== */
+
+        .accuracy{
+            margin-top:30px;
+            background: linear-gradient(135deg, #f5f5f5, #f0f0f0);
+            padding:20px;
+            border-radius:15px;
+            border-left: 5px solid #0b7a3d;
+            text-align:left;
+            animation: slideIn 0.5s ease-in-out 0.2s both;
+        }
+
+        .accuracy h3{
+            color:#0b7a3d;
+            margin-bottom:15px;
+            text-align:center;
+            font-size: 20px;
+        }
+
+        .accuracy-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 17px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .accuracy-item:last-child {
+            border-bottom: none;
+        }
+
+        .accuracy-item label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .accuracy-item .value {
+            color: #11998e;
+            font-weight: bold;
+            background: #f0fffe;
+            padding: 4px 12px;
+            border-radius: 6px;
+        }
+
+        .best{
+            margin-top:15px;
+            color:white;
+            background: linear-gradient(135deg, #11998e, #0b7a3d);
+            font-size:18px;
+            font-weight:bold;
+            text-align:center;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 15px rgba(17, 153, 142, 0.3);
+        }
+
+        /* ========================================
+           DATASET INFO STYLES
+           ======================================== */
+
+        .dataset{
+            margin-top:30px;
+            background: linear-gradient(135deg, #eef7ee, #e0f2e0);
+            padding:20px;
+            border-radius:15px;
+            border-left: 5px solid #4caf50;
+            text-align:left;
+        }
+
+        .dataset h3{
+            color:#2e7d32;
+            margin-bottom:15px;
+            text-align:center;
+            font-size: 18px;
+        }
+
+        .dataset ul{
+            padding-left:30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .dataset li{
+            margin:8px 0;
+            font-size:15px;
+            color: #333;
+        }
+
+        /* ========================================
+           LOGOUT BUTTON
+           ======================================== */
+
+        .logout{
+            display:inline-block;
+            margin-top:25px;
+            text-decoration:none;
+            background: linear-gradient(135deg, #f44336, #e53935);
+            color:white;
+            padding:12px 25px;
+            border-radius:8px;
+            transition: 0.3s;
+            font-weight: bold;
+            box-shadow: 0px 4px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .logout:hover{
+            transform: translateY(-2px);
+            box-shadow: 0px 6px 20px rgba(244, 67, 54, 0.5);
+        }
+
+        /* ========================================
+           LOADING ANIMATION
+           ======================================== */
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(17, 153, 142, 0.3);
+            border-radius: 50%;
+            border-top-color: #11998e;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* ========================================
+           RESPONSIVE DESIGN
+           ======================================== */
+
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .dataset ul {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🍃 Banana Leaf Disease Prediction</h1>
+
+    <!-- ========================================
+         ERROR MESSAGE DISPLAY
+         ======================================== -->
+    {% if error_message %}
+    <div class="message-box error-message">
+        {{ error_message }}
+    </div>
+    {% endif %}
+
+    <!-- ========================================
+         SUCCESS MESSAGE DISPLAY
+         ======================================== -->
+    {% if success_message %}
+    <div class="message-box success-message">
+        {{ success_message }}
+    </div>
+    {% endif %}
+
+    <!-- ========================================
+         INPUT FORM
+         ======================================== -->
+    <form method="POST" id="predictionForm">
+
+        {% csrf_token %}
+
+        <!-- Leaf Length -->
+        <div class="input-box">
+            <input type="number"
+                   name="leaf_length"
+                   placeholder="Enter Leaf Length (cm)"
+                   step="0.01"
+                   min="0"
+                   required>
+        </div>
+
+        <!-- Leaf Width -->
+        <div class="input-box">
+            <input type="number"
+                   name="leaf_width"
+                   placeholder="Enter Leaf Width (cm)"
+                   step="0.01"
+                   min="0"
+                   required>
+        </div>
+
+        <!-- Colour Intensity -->
+        <div class="input-box">
+            <select name="colour" required>
+                <option value="">-- Select Colour Intensity --</option>
+                <option value="Dark">Dark</option>
+                <option value="Light">Light</option>
+                <option value="Medium">Medium</option>
+            </select>
+        </div>
+
+        <!-- Spots Present -->
+        <div class="input-box">
+            <select name="spots" required>
+                <option value="">-- Select Spots Present --</option>
+                <option value="1">Yes</option>
+                <option value="0">No</option>
+            </select>
+        </div>
+
+        <!-- Moisture Level -->
+        <div class="input-box">
+            <input type="number"
+                   name="moisture"
+                   placeholder="Enter Moisture Level (0-100%)"
+                   step="0.01"
+                   min="0"
+                   max="100"
+                   required>
+        </div>
+
+        <!-- Texture -->
+        <div class="input-box">
+            <select name="texture" required>
+                <option value="">-- Select Texture --</option>
+                <option value="Smooth">Smooth</option>
+                <option value="Rough">Rough</option>
+            </select>
+        </div>
+
+        <!-- Humidity -->
+        <div class="input-box">
+            <input type="number"
+                   name="humidity"
+                   placeholder="Enter Humidity (0-100%)"
+                   step="0.01"
+                   min="0"
+                   max="100"
+                   required>
+        </div>
+
+        <!-- Temperature -->
+        <div class="input-box">
+            <input type="number"
+                   name="temperature"
+                   placeholder="Enter Temperature (°C)"
+                   step="0.01"
+                   min="-50"
+                   max="60"
+                   required>
+        </div>
+
+        <!-- Soil Type -->
+        <div class="input-box">
+            <select name="soil" required>
+                <option value="">-- Select Soil Type --</option>
+                <option value="Clay">Clay</option>
+                <option value="Sandy">Sandy</option>
+                <option value="Loamy">Loamy</option>
+            </select>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" id="submitBtn">
+            🔮 Predict Disease
+        </button>
+
+    </form>
+
+    <!-- ========================================
+         PREDICTION RESULTS (Hidden initially)
+         ======================================== -->
+
+    {% if prediction_done %}
+
+    <!-- RESULT CARD -->
+    <div class="result-container">
+        <div class="result">
+            {{ result }}
+        </div>
+    </div>
+
+    <!-- PROBABILITY SECTION -->
+    <div class="result-container">
+        <div class="probability">
+
+            <h3>📊 Prediction Probability</h3>
+
+            <div class="probability-item">
+                <label>✅ Healthy Probability</label>
+                <div class="percentage healthy-bar">{{ healthy_prob }}%</div>
+            </div>
+
+            <div class="probability-item">
+                <label>❌ Unhealthy Probability</label>
+                <div class="percentage unhealthy-bar">{{ unhealthy_prob }}%</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ALGORITHM ACCURACY SECTION -->
+    <div class="result-container">
+        <div class="accuracy">
+
+            <h3>🤖 Algorithm Accuracy (Training Dataset)</h3>
+
+            <div class="accuracy-item">
+                <label>📈 Logistic Regression</label>
+                <div class="value">{{ logistic }}</div>
+            </div>
+
+            <div class="accuracy-item">
+                <label>🌳 Decision Tree</label>
+                <div class="value">{{ decision }}</div>
+            </div>
+
+            <div class="accuracy-item">
+                <label>🌲 Random Forest</label>
+                <div class="value">{{ random }}</div>
+            </div>
+
+            <div class="accuracy-item">
+                <label>⚙️ Support Vector Machine (SVM)</label>
+                <div class="value">{{ svm }}</div>
+            </div>
+
+            <div class="best">
+                ⭐ Best Algorithm: {{ best }}
+            </div>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+    <!-- ========================================
+         DATASET INFORMATION
+         ======================================== -->
+
+    <div class="dataset">
+
+        <h3>📊 Dataset Attributes</h3>
+
+        <ul>
+            <li>✓ Leaf Length (cm)</li>
+            <li>✓ Leaf Width (cm)</li>
+            <li>✓ Colour Intensity</li>
+            <li>✓ Spots Present</li>
+            <li>✓ Moisture Level</li>
+            <li>✓ Texture</li>
+            <li>✓ Humidity</li>
+            <li>✓ Temperature</li>
+            <li>✓ Soil Type</li>
+            <li>✓ Disease Label</li>
+        </ul>
+
+    </div>
+
+    <!-- LOGOUT BUTTON -->
+    <a href="/logout/" class="logout">
+        🚪 Logout
+    </a>
+
+</div>
+
+<!-- ========================================
+     JAVASCRIPT FOR LOADING ANIMATION
+     ======================================== -->
+
+<script>
+    document.getElementById('predictionForm').addEventListener('submit', function() {
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<div class="loading-spinner"></div> Processing...';
+    });
+</script>
+
+</body>
+
+</html>

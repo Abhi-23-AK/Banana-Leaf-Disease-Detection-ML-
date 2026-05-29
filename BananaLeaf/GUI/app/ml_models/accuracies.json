@@ -1,0 +1,7 @@
+{
+  "LogisticRegression": 50.0,
+  "DecisionTree": 49.5,
+  "RandomForest": 45.0,
+  "SVM": 45.0,
+  "Best": "LogisticRegression"
+}
